@@ -24,15 +24,21 @@ function countTop10(buf) {
     }
   }
   // Keep only the best ten: count desc, word asc (byte order).
+  // A word that cannot beat the current 10th is skipped without
+  // touching the list, which matters when most words occur once.
   const top = [];
   for (const [word, count] of counts) {
+    if (top.length === 10) {
+      const [w, c] = top[9];
+      if (count < c || (count === c && word >= w)) continue;
+    }
     let at = top.length;
     while (at > 0) {
       const [w, c] = top[at - 1];
       if (count > c || (count === c && word < w)) at--;
       else break;
     }
-    if (at < 10) top.splice(at, 0, [word, count]);
+    top.splice(at, 0, [word, count]);
     if (top.length > 10) top.pop();
   }
   let out = '';
