@@ -129,18 +129,23 @@ if (process.argv[2]) {
   const out = countTop10(buf);
   if (process.argv[3]) fs.writeFileSync(process.argv[3], out);
   else process.stdout.write(out);
-} else if (!isTTY) {
-  runBuffer(fs.readFileSync(0));
 } else {
-  // File mode from the brief: /input/<id>.in -> /output/<id>.out
-  const inDir = '/input', outDir = '/output';
-  if (fs.existsSync(inDir)) {
+  // File mode first: grading reads /input/<id>.in and writes /output/<id>.out,
+  // stdin is closed and stdout is not read there, so stdin must NOT win.
+  // grade-local (process driver) hands the dirs via MAKEFUN_INPUT_DIR /
+  // MAKEFUN_OUTPUT_DIR; fall back to /input / /output only when unset.
+  const inDir = process.env.MAKEFUN_INPUT_DIR || '/input';
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+  const hasInput = fs.existsSync(inDir) && fs.readdirSync(inDir).some((f) => f.endsWith('.in'));
+  if (hasInput) {
     fs.mkdirSync(outDir, { recursive: true });
     for (const f of fs.readdirSync(inDir)) {
       if (!f.endsWith('.in')) continue;
       const id = f.slice(0, -3);
       fs.writeFileSync(`${outDir}/${id}.out`, countTop10(fs.readFileSync(`${inDir}/${f}`)));
     }
+  } else if (!isTTY) {
+    runBuffer(fs.readFileSync(0));
   } else {
     runBuffer(Buffer.alloc(0));
   }
